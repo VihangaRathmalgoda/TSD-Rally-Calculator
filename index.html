@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TSD Rally Calculator</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="TSD Calc">
+<meta name="theme-color" content="#0b5d57">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-512.png">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef1f0;--panel:#fff;--ink:#112a2e;--mute:#5b6f72;--line:#cfd8d6;--in:#fff6c9;--inb:#d9c25a;--acc:#c2410c;--out:#0b5d57;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0e1a1c;--panel:#162427;--ink:#e4eeed;--mute:#93a9ac;--line:#2b4044;--in:#33301a;--inb:#7b6d24;--acc:#fb923c;--out:#5eead4}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0e1a1c;--panel:#162427;--ink:#e4eeed;--mute:#93a9ac;--line:#2b4044;--in:#33301a;--inb:#7b6d24;--acc:#fb923c;--out:#5eead4}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.45 Barlow,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header,main{max-width:980px;margin:0 auto;padding:0 16px}
+header{padding-top:22px}
+h1{font:700 34px/1 "Barlow Condensed",Impact,sans-serif;margin:0 0 4px;letter-spacing:.01em}
+header p{margin:0;color:var(--mute)}
+nav{display:flex;gap:4px;margin:18px 0 0;border-bottom:2px solid var(--line);overflow-x:auto}
+nav button{font:600 15px Barlow,sans-serif;background:none;border:0;color:var(--mute);padding:10px 14px;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px;white-space:nowrap}
+nav button[aria-selected=true]{color:var(--ink);border-color:var(--acc)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+section{display:none;padding:18px 0 40px}section.on{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px;margin-bottom:16px}
+h2{font:700 22px "Barlow Condensed",sans-serif;margin:0 0 10px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+label{display:flex;flex-direction:column;font-size:13px;color:var(--mute);gap:3px}
+input{font:500 16px Barlow,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink);background:var(--in);border:1px solid var(--inb);border-radius:5px;padding:7px 8px;width:100%;min-width:0}
+label input{width:130px}
+.btn{font:600 14px Barlow,sans-serif;background:var(--ink);color:var(--bg);border:0;border-radius:5px;padding:8px 12px;cursor:pointer}
+.btn.ghost{background:none;color:var(--ink);border:1px solid var(--line)}
+.out{font:700 28px "Barlow Condensed",sans-serif;color:var(--out)}
+.note{font-size:13px;color:var(--mute);margin:8px 0 0}
+.scroll{overflow-x:auto;max-height:70vh;overflow-y:auto;border:1px solid var(--line);border-radius:6px}
+table{border-collapse:collapse;width:100%;min-width:560px}
+th,td{padding:5px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th{position:sticky;top:0;background:var(--panel);font-size:13px;color:var(--mute);font-weight:600;z-index:1}
+td.c{color:var(--out);font-weight:500}
+tr.chg td{background:color-mix(in srgb,var(--acc) 14%,transparent)}
+.legs input{width:78px;padding:4px 6px}
+.zones{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;max-width:420px;margin-bottom:8px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+</style>
+</head>
+<body>
+<header>
+<h1>TSD Rally Calculator</h1>
+<p>Time, speed and distance. Yellow cells are for your data; everything else calculates.</p>
+<nav role="tablist">
+<button role="tab" aria-selected="true" data-t="card">Time card</button>
+<button role="tab" aria-selected="false" data-t="legs">Leg check</button>
+<button role="tab" aria-selected="false" data-t="calc">Quick calculators</button>
+</nav>
+</header>
+<main>
+
+<section id="card" class="on">
+<div class="card">
+<h2>Setup</h2>
+<div class="row">
+<label>Start time<input id="start" type="time" step="1" value="08:28:00"></label>
+<label>Show rows every<select id="step" style="font:500 16px Barlow,sans-serif;padding:7px 8px;border-radius:5px;background:var(--in);border:1px solid var(--inb);color:var(--ink)"><option value="1">0.1 km</option><option value="5">0.5 km</option><option value="10">1 km</option></select></label>
+<label>Find distance (km)<input id="find" inputmode="decimal" placeholder="e.g. 7.3"></label>
+<div><div class="note" style="margin:0" id="found">Enter a distance to see its clock time.</div></div>
+</div>
+</div>
+<div class="card">
+<h2>Speed zones</h2>
+<div class="zones" id="zones"></div>
+<button class="btn ghost" id="addz">Add zone</button>
+<p class="note">Each zone runs from the end of the previous one up to its end distance. The time for each 0.1 km is 0.1 ÷ speed, and the clock time adds these up from the start time.</p>
+</div>
+<div class="scroll"><table><thead><tr><th>Distance (km)</th><th>Speed (km/h)</th><th>Time for 0.1 km (s)</th><th>Clock time</th></tr></thead><tbody id="tb"></tbody></table></div>
+</section>
+
+<section id="legs">
+<div class="card">
+<h2>Legs</h2>
+<p class="note" style="margin:0 0 10px">Enter the from and to distances and the time taken for each leg. Speed is distance ÷ time. End time starts at the start time on the Time card and adds each leg in turn.</p>
+<div class="scroll"><table class="legs"><thead><tr><th>#</th><th>From (km)</th><th>To (km)</th><th>Distance</th><th>H</th><th>M</th><th>S</th><th>Hours</th><th>Speed (km/h)</th><th>End time</th></tr></thead><tbody id="lb"></tbody></table></div>
+<p style="margin:10px 0 0"><button class="btn ghost" id="addl">Add 10 rows</button> <button class="btn ghost" id="clrl">Clear legs</button></p>
+</div>
+</section>
+
+<section id="calc">
+<div class="grid2">
+<div class="card">
+<h2>Time from speed and distance</h2>
+<div class="row"><label>Speed (km/h)<input id="a_s" inputmode="decimal"></label><label>Distance (km)<input id="a_d" inputmode="decimal"></label></div>
+<p class="note">Time</p><div class="out" id="a_o">--</div><div class="note" id="a_h"></div>
+</div>
+<div class="card">
+<h2>Distance from speed and time</h2>
+<div class="row"><label>Speed (km/h)<input id="b_s" inputmode="decimal"></label></div>
+<div class="row" style="margin-top:10px"><label>H<input id="b_h" inputmode="decimal" style="width:80px"></label><label>M<input id="b_m" inputmode="decimal" style="width:80px"></label><label>S<input id="b_x" inputmode="decimal" style="width:80px"></label></div>
+<p class="note">Distance</p><div class="out" id="b_o">--</div>
+</div>
+</div>
+</section>
+</main>
+<script>
+const $=i=>document.getElementById(i),pad=(n,l=2)=>String(n).padStart(l,'0');
+const num=v=>{const n=parseFloat(String(v).replace(',','.'));return isNaN(n)?0:n};
+function clock(sec){const cs=Math.round(((sec%86400)+86400)%86400*100)%8640000;const s=Math.floor(cs/100);return pad(Math.floor(s/3600))+':'+pad(Math.floor(s%3600/60))+':'+pad(s%60)+'.'+pad(cs%100)}
+function startSec(){const p=($('start').value||'00:00:00').split(':').map(Number);return p[0]*3600+p[1]*60+(p[2]||0)}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',x===b));document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===b.dataset.t));calcLegs()});
+
+/* Time card: 0.1 km steps. Time per step = 0.1 / speed (h); clock = previous clock + step time */
+let zones=[{to:5,v:21.95},{to:8,v:26.34},{to:12,v:24}],rows=[];
+function drawZones(){const z=$('zones');z.innerHTML='<label>Up to (km)</label><label>Speed (km/h)</label><span></span>';
+zones.forEach((o,i)=>{z.insertAdjacentHTML('beforeend',`<input data-i="${i}" data-k="to" value="${o.to}" inputmode="decimal"><input data-i="${i}" data-k="v" value="${o.v}" inputmode="decimal"><button class="btn ghost" data-del="${i}" aria-label="Remove zone">×</button>`)});
+z.querySelectorAll('input').forEach(e=>e.oninput=()=>{zones[e.dataset.i][e.dataset.k]=num(e.value);calcCard()});
+z.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{zones.splice(b.dataset.del,1);drawZones();calcCard()})}
+$('addz').onclick=()=>{const l=zones[zones.length-1]||{to:0,v:24};zones.push({to:l.to+5,v:l.v});drawZones();calcCard()};
+function calcCard(){
+const zs=zones.filter(z=>z.to>0&&z.v>0).sort((a,b)=>a.to-b.to);rows=[];let t=startSec(),prev=null;
+const max=zs.length?Math.round(zs[zs.length-1].to*10):0;
+for(let k=1;k<=max;k++){const d=k/10,z=zs.find(z=>d<=z.to+1e-9);const dt=0.1/z.v*3600;t+=dt;rows.push({k,d,v:z.v,dt,t,chg:prev!==null&&prev!==z.v});prev=z.v}
+showRows();findDist();calcLegs()}
+function showRows(){const st=+$('step').value;
+$('tb').innerHTML=`<tr><td>0.0</td><td></td><td></td><td class="c">${clock(startSec())}</td></tr>`+rows.filter(r=>r.k%st===0||r.k===rows.length).map(r=>`<tr${r.chg?' class="chg"':''}><td>${r.d.toFixed(1)}</td><td>${r.v}</td><td>${r.dt.toFixed(3)}</td><td class="c">${clock(r.t)}</td></tr>`).join('')}
+function findDist(){const v=$('find').value.trim();if(!v){$('found').textContent='Enter a distance to see its clock time.';return}
+const k=Math.round(num(v)*10),r=rows[k-1];$('found').innerHTML=k===0?'Start: '+clock(startSec()):r?`<b>${r.d.toFixed(1)} km</b> at <b class="out" style="font-size:22px">${clock(r.t)}</b> (${r.v} km/h)`:'Outside the speed zones.'}
+$('start').oninput=calcCard;$('step').onchange=showRows;$('find').oninput=findDist;
+
+/* Leg check: dist = to - from; hours = H + M/60 + S/3600; speed = dist / hours; end = previous end + hours/24 */
+const LB=$('lb');
+function addLegs(n){const s=LB.children.length;for(let i=s;i<s+n;i++){LB.insertAdjacentHTML('beforeend',`<tr data-r="${i}"><td>${i+1}</td>${['f','t'].map(c=>`<td><input data-c="${c}" inputmode="decimal"></td>`).join('')}<td class="c" data-o="d"></td>${['h','m','s'].map(c=>`<td><input data-c="${c}" inputmode="decimal" style="width:56px"></td>`).join('')}<td class="c" data-o="o"></td><td class="c" data-o="p"></td><td class="c" data-o="q"></td></tr>`)}
+LB.querySelectorAll('input').forEach(e=>e.oninput=calcLegs)}
+function calcLegs(){let t=startSec();[...LB.children].forEach(tr=>{const g=c=>num(tr.querySelector(`[data-c=${c}]`).value),has=[...tr.querySelectorAll('input')].some(e=>e.value.trim());
+const d=g('t')-g('f'),h=g('h')+g('m')/60+g('s')/3600;t+=h*3600;const set=(k,v)=>tr.querySelector(`[data-o=${k}]`).textContent=v;
+set('d',has?d.toFixed(2):'');set('o',has?h.toFixed(4):'');set('p',has&&h>0?(d/h).toFixed(2):'');set('q',has&&h>0?clock(t):'')})}
+$('addl').onclick=()=>addLegs(10);$('clrl').onclick=()=>{LB.querySelectorAll('input').forEach(e=>e.value='');calcLegs()};
+
+/* Quick calculators */
+function calcA(){const s=num($('a_s').value),d=num($('a_d').value);if(s<=0||d<=0){$('a_o').textContent='--';$('a_h').textContent='';return}
+const h=d/s;let cs=Math.round(h*360000);$('a_o').textContent=pad(Math.floor(cs/360000))+':'+pad(Math.floor(cs%360000/6000))+':'+pad(Math.floor(cs%6000/100))+'.'+pad(cs%100);$('a_h').textContent=h.toFixed(5)+' hours'}
+function calcB(){const s=num($('b_s').value),h=num($('b_h').value)+num($('b_m').value)/60+num($('b_x').value)/3600;$('b_o').textContent=s>0&&h>0?(s*h).toFixed(3)+' km':'--'}
+['a_s','a_d'].forEach(i=>$(i).oninput=calcA);['b_s','b_h','b_m','b_x'].forEach(i=>$(i).oninput=calcB);
+drawZones();addLegs(40);calcCard();
+</script>
+<script>if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js"))}</script>
+</body>
+</html>
